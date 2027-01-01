@@ -14,7 +14,7 @@ because it is missing a null check on mStartedInputConnection.
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagDefault"
-    android:description="@string/mouse_keyboard_receiver_service_description"
-    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+    android:description="@string/mouse_keyboard_auto_clipboard_service_description"
+    android:accessibilityEventTypes="typeViewClicked|typeWindowStateChanged|typeWindowContentChanged"
     android:canPerformGestures="true"
     android:canRetrieveWindowContent="true" />
