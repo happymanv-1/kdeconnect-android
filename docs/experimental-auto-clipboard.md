@@ -21,7 +21,7 @@ From the repository root:
 ./gradlew --no-daemon assembleDebug
 ```
 
-The debug build uses the existing `.debug` application ID suffix, so it can be installed alongside the store/F-Droid build. The APK is written under `build/outputs/apk/debug/`.
+The debug build uses the existing `.debug` application ID suffix, so it can be installed alongside the store/F-Droid build. The Android 17 platform package is `platforms;android-37.0` (preview channel). The APK is written under `build/outputs/apk/debug/`.
 
 ## Diagnostics
 
