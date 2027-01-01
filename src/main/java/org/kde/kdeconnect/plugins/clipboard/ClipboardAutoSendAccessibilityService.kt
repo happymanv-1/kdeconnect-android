@@ -76,7 +76,7 @@ class ClipboardAutoSendAccessibilityService : AccessibilityService() {
 
         val labels = buildList {
             event.text.forEach { add(it.toString()) }
-            event.contentDescription?.toString()?.let(::add)
+            event.contentDescription?.toString()?.let { add(it) }
         }
 
         return labels.any(::isCopyLabel)
