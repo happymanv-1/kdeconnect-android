@@ -7,8 +7,9 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
 -->
 
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeViewClicked|typeViewContextClicked"
+    android:accessibilityEventTypes="typeViewClicked|typeContextClicked"
     android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault"
     android:description="@string/clipboard_auto_send_accessibility_service_description"
     android:notificationTimeout="100"
     android:canRetrieveWindowContent="false" />
