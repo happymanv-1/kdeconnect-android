@@ -209,6 +209,8 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
         <activity
             android:name="org.kde.kdeconnect.plugins.clipboard.ClipboardFloatingActivity"
             android:theme="@style/Theme.Transparent"
+            android:taskAffinity="${applicationId}.clipboardHandoff"
+            android:exported="false"
             android:excludeFromRecents="true"/>
 
         <activity

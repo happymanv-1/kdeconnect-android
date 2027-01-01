@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/auto-clipboard-send-v1
+      - fix/auto-clipboard-android17
   workflow_dispatch:
 
 permissions:
@@ -33,6 +34,9 @@ jobs:
 
       - name: Build debug APK
         run: ./gradlew --no-daemon --stacktrace assembleDebug
+
+      - name: Run Copy label regression tests
+        run: ./gradlew --no-daemon --stacktrace testDebugUnitTest --tests '*CopyActionLabelsTest'
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4

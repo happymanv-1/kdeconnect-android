@@ -10,6 +10,9 @@ package org.kde.kdeconnect.plugins.clipboard
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -37,16 +40,45 @@ import org.kde.kdeconnect_tp.R
  */
 class ClipboardFloatingActivity : AppCompatActivity() {
 
+    private val handler = Handler(Looper.getMainLooper())
+    private var attempts = 0
+    private val readClipboard = Runnable { readFocusedClipboard() }
+    private val timeout = Runnable {
+        Log.w(TAG, "Clipboard handoff timed out without a readable clipboard")
+        finish()
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) {
-            // We are now sure that clipboard can be accessed from here.
-            ClipboardListener.instance(this).onClipboardChanged()
+        handler.removeCallbacks(readClipboard)
+        if (hasFocus && !isFinishing) {
+            Log.d(TAG, "Clipboard handoff gained window focus")
+            handler.post(readClipboard)
+        }
+    }
+
+    private fun readFocusedClipboard() {
+        if (isFinishing || isDestroyed || !hasWindowFocus()) return
+        attempts++
+        if (ClipboardListener.instance(this).onClipboardChanged()) {
+            Log.d(TAG, "Clipboard handoff read completed")
             if (shouldShowToast()) {
                 Toast.makeText(this, R.string.pref_plugin_clipboard_sent, Toast.LENGTH_SHORT).show()
             }
+            handler.removeCallbacks(timeout)
+            finish()
+        } else if (attempts < MAX_ATTEMPTS) {
+            handler.postDelayed(readClipboard, RETRY_DELAY_MS)
+        } else {
+            Log.w(TAG, "Clipboard unavailable after focused read attempts")
+            handler.removeCallbacks(timeout)
             finish()
         }
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        super.onDestroy()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,10 +86,10 @@ class ClipboardFloatingActivity : AppCompatActivity() {
         setContentView(R.layout.activity_clipboard_floating)
         val wlp = window.attributes
         wlp.dimAmount = 0f
-        wlp.flags = WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-
         window.attributes = wlp
+        window.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
+        handler.postDelayed(timeout, TIMEOUT_MS)
     }
 
     private fun shouldShowToast(): Boolean {
@@ -66,11 +98,15 @@ class ClipboardFloatingActivity : AppCompatActivity() {
 
     companion object {
         private const val KEY_SHOW_TOAST = "SHOW_TOAST"
+        private const val TAG = "KdeConnectAutoClipboard"
+        private const val MAX_ATTEMPTS = 3
+        private const val RETRY_DELAY_MS = 100L
+        private const val TIMEOUT_MS = 1200L
 
         fun getIntent(context: Context, showToast: Boolean): Intent {
             return Intent(context.applicationContext, ClipboardFloatingActivity::class.java).apply {
                 putExtra(KEY_SHOW_TOAST, showToast)
-                flags = Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
             }
         }
     }
