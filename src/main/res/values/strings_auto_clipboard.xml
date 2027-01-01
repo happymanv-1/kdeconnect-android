@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="auto_send_clipboard_after_copy_title">Auto-send clipboard after copy</string>
-    <string name="auto_send_clipboard_after_copy_summary">When enabled, KDE Connect detects taps on Android\'s system Copy action and opens its clipboard handoff. Requires the KDE Connect accessibility service. Copied content is sent only to paired devices where Clipboard sharing is enabled.</string>
-    <string name="mouse_keyboard_auto_clipboard_service_description">Receive remote mouse and keyboard input. When Auto-send clipboard after copy is enabled, this service also detects the Android system Copy action and starts KDE Connect\'s clipboard handoff.</string>
+    <string name="auto_send_clipboard_after_copy_summary">When enabled, KDE Connect detects taps on Android&apos;s system Copy action and opens its clipboard handoff. Requires the KDE Connect accessibility service. Copied content is sent only to paired devices where Clipboard sharing is enabled.</string>
+    <string name="mouse_keyboard_auto_clipboard_service_description">Receive remote mouse and keyboard input. When Auto-send clipboard after copy is enabled, this service also detects the Android system Copy action and starts KDE Connect&apos;s clipboard handoff.</string>
 </resources>
