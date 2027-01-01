@@ -8,7 +8,6 @@ package org.kde.kdeconnect.plugins.clipboard
 import android.accessibilityservice.AccessibilityService
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
@@ -26,7 +25,7 @@ import java.util.Locale
 class ClipboardAutoSendAccessibilityService : AccessibilityService() {
 
     private val handler = Handler(Looper.getMainLooper())
-    private var lastLaunchAt = 0L
+    private val handoff = Runnable { launchClipboardHandoff() }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -48,18 +47,11 @@ class ClipboardAutoSendAccessibilityService : AccessibilityService() {
             return
         }
 
-        val now = SystemClock.elapsedRealtime()
-        if (now - lastLaunchAt < DEBOUNCE_MS) {
-            return
-        }
-        lastLaunchAt = now
-
         Log.i(TAG, "Copy action detected in package=${event.packageName}; requesting KDE Connect clipboard handoff")
 
-        // Give the source app time to finish updating Android's clipboard.
-        handler.postDelayed({
-            launchClipboardHandoff()
-        }, HANDOFF_DELAY_MS)
+        // Coalesce duplicate click events without discarding a subsequent Copy.
+        handler.removeCallbacks(handoff)
+        handler.postDelayed(handoff, HANDOFF_DELAY_MS)
     }
 
     private fun isCopyAction(event: AccessibilityEvent): Boolean {
@@ -79,15 +71,7 @@ class ClipboardAutoSendAccessibilityService : AccessibilityService() {
             event.contentDescription?.toString()?.let { add(it) }
         }
 
-        return labels.any(::isCopyLabel)
-    }
-
-    private fun isCopyLabel(rawLabel: String): Boolean {
-        val label = rawLabel.trim().lowercase(Locale.ROOT)
-            .replace(WHITESPACE, " ")
-            .trimEnd('.', ':', '…')
-
-        return label in COPY_LABELS || COPY_LABEL_PREFIXES.any { label.startsWith("$it ") }
+        return labels.any(CopyActionLabels::matches)
     }
 
     private fun launchClipboardHandoff() {
@@ -106,41 +90,37 @@ class ClipboardAutoSendAccessibilityService : AccessibilityService() {
         }
     }
 
-    override fun onInterrupt() = Unit
+    override fun onInterrupt() {
+        handler.removeCallbacks(handoff)
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacks(handoff)
+        super.onDestroy()
+    }
 
     companion object {
         private const val TAG = "KdeConnectAutoClipboard"
-        private const val DEBOUNCE_MS = 900L
         private const val HANDOFF_DELAY_MS = 180L
-
-        private val WHITESPACE = Regex("\\s+")
-
-        // Keep this deliberately narrow: only known action labels are accepted.
-        // Add translations here after confirming the corresponding system UI wording.
-        private val COPY_LABELS = setOf(
-            "copy",
-            "copy text",
-            "copy to clipboard",
-            "نسخ",
-            "نسخ النص",
-            "نسخ إلى الحافظة",
-            "копировать",
-            "скопировать",
-            "kopieren",
-            "copier",
-            "copiar",
-            "kopiëren"
-        )
-
-        private val COPY_LABEL_PREFIXES = setOf(
-            "copy",
-            "نسخ",
-            "копировать",
-            "скопировать",
-            "kopieren",
-            "copier",
-            "copiar",
-            "kopiëren"
-        )
     }
+}
+
+internal object CopyActionLabels {
+    private val WHITESPACE = Regex("\\s+")
+
+    fun matches(rawLabel: String): Boolean {
+        val label = rawLabel.trim().lowercase(Locale.ROOT)
+            .replace(WHITESPACE, " ")
+            .trimEnd('.', ':', '…')
+            .trimEnd()
+        return label in COPY_LABELS
+    }
+
+    // Use exact action labels: arbitrary text starting with "copy" is not a Copy command.
+    private val COPY_LABELS = setOf(
+        "copy", "copy text", "copy to clipboard", "copy link", "copy link address",
+        "copy url", "copy message", "copy address",
+        "نسخ", "نسخ النص", "نسخ إلى الحافظة", "نسخ الرابط", "نسخ عنوان الرابط", "نسخ الرسالة",
+        "копировать", "скопировать", "kopieren", "copier", "copiar", "kopiëren"
+    )
 }
