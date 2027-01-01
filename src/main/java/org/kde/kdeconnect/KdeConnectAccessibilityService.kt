@@ -10,11 +10,13 @@ import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.accessibilityservice.GestureDescription.StrokeDescription
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.DisplayMetrics
 import android.util.Log
 import android.view.Gravity
@@ -28,10 +30,13 @@ import android.widget.ImageView
 import androidx.annotation.RequiresApi
 import androidx.core.content.getSystemService
 import androidx.core.math.MathUtils.clamp
+import org.kde.kdeconnect.plugins.clipboard.ClipboardAutoSend
+import org.kde.kdeconnect.plugins.clipboard.ClipboardFloatingActivity
 import org.kde.kdeconnect.plugins.inputdevicesreceiver.InputDevicesReceiverPlugin.Cursor
 import org.kde.kdeconnect_tp.R
 import java.util.ArrayDeque
 import java.util.Deque
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.sign
 
@@ -75,6 +80,7 @@ open class KdeConnectAccessibilityService : AccessibilityService() {
 
     private var screenWidth = 0
     private var screenHeight = 0
+    private var lastAutoClipboardTriggerAt = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -297,11 +303,57 @@ open class KdeConnectAccessibilityService : AccessibilityService() {
         super.onDestroy()
     }
 
-    override fun onAccessibilityEvent(ignored: AccessibilityEvent?) { }
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event == null || event.eventType != AccessibilityEvent.TYPE_VIEW_CLICKED) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !ClipboardAutoSend.isEnabled(this)) return
+        if (event.packageName?.toString() == packageName) return
+        if (!isSystemCopyAction(event)) return
+
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastAutoClipboardTriggerAt < AUTO_CLIPBOARD_DEBOUNCE_MS) return
+        lastAutoClipboardTriggerAt = now
+
+        // Reuse KDE Connect's existing transparent handoff. The detector never reads,
+        // stores, or logs the copied text itself.
+        try {
+            startActivity(ClipboardFloatingActivity.getIntent(this, false))
+            Log.d(TAG, "Detected system Copy action; requested clipboard handoff")
+        } catch (exception: RuntimeException) {
+            // Android can deny a background activity launch on some builds.
+            // Keep the manual Send Clipboard action available as the fallback.
+            Log.w(TAG, "Could not start clipboard handoff after Copy action", exception)
+        }
+    }
+
+    /**
+     * Match only Android's localized system Copy/Copy URL menu labels (or framework
+     * view IDs). Do not inspect surrounding screen text or log event text.
+     */
+    private fun isSystemCopyAction(event: AccessibilityEvent): Boolean {
+        val systemResources = Resources.getSystem()
+        val copyLabels = setOf(
+            systemResources.getString(android.R.string.copy),
+            systemResources.getString(android.R.string.copyUrl),
+        ).map(::normalizeActionLabel)
+
+        val eventLabels = event.text.map { normalizeActionLabel(it.toString()) } +
+            listOfNotNull(event.contentDescription?.let { normalizeActionLabel(it.toString()) })
+
+        if (eventLabels.any { it in copyLabels }) return true
+
+        val sourceViewId = runCatching { event.source?.viewIdResourceName }.getOrNull()
+        return sourceViewId == "android:id/copy" || sourceViewId == "android:id/copyUrl"
+    }
+
+    private fun normalizeActionLabel(label: String): String =
+        label.trim().trimEnd('…', '.').trim().lowercase(Locale.ROOT)
 
     override fun onInterrupt() { }
 
     companion object {
+        private const val TAG = "KdeConnectAccessibilityService"
+        private const val AUTO_CLIPBOARD_DEBOUNCE_MS = 900L
+
         var instance: KdeConnectAccessibilityService? = null
 
         @RequiresApi(api = Build.VERSION_CODES.N)
