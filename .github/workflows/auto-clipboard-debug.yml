@@ -25,10 +25,11 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
+          cmdline-tools-version: "15859902"
           packages: platform-tools
 
       - name: Install Android 37 platform
-        run: sdkmanager "platforms;android-37" "platform-tools"
+        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
 
       - name: Build debug APK
         run: ./gradlew --no-daemon --stacktrace assembleDebug
