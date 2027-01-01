@@ -34,7 +34,17 @@ class ClipboardAutoSendAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event == null || !isCopyAction(event)) {
+        if (event == null) {
+            return
+        }
+
+        if (!isCopyAction(event)) {
+            if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED ||
+                event.eventType == AccessibilityEvent.TYPE_VIEW_CONTEXT_CLICKED
+            ) {
+                // Diagnostic only: never log event text because it can contain private content.
+                Log.v(TAG, "Observed click: package=${event.packageName}, class=${event.className}, labelCount=${event.text.size}")
+            }
             return
         }
 
