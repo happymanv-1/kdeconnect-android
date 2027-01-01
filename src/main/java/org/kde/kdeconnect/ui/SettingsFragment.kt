@@ -38,6 +38,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.kde.kdeconnect.BackgroundService
+import org.kde.kdeconnect.plugins.clipboard.ClipboardAutoSend
 import org.kde.kdeconnect.extensions.setupBottomPadding
 import org.kde.kdeconnect.helpers.CreateFileParams
 import org.kde.kdeconnect.helpers.CreateFileResultContract
@@ -61,7 +62,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         val context = preferenceManager.context
         val screen = preferenceManager.createPreferenceScreen(context)
 
-        listOf(
+        val preferences = mutableListOf<Preference>(
             deviceNamePref(context),
             themePref(context),
             persistentNotificationPref(context),
@@ -70,7 +71,11 @@ class SettingsFragment : PreferenceFragmentCompat() {
             bluetoothSupportPref(context),
             exportLogsPref(context),
             moreSettingsPref(context),
-        ).forEach(screen::addPreference)
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            preferences.add(preferences.lastIndex, autoSendClipboardAfterCopyPref(context))
+        }
+        preferences.forEach(screen::addPreference)
 
         preferenceScreen = screen
     }
@@ -277,6 +282,13 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 }
             }
         }
+
+    private fun autoSendClipboardAfterCopyPref(context: Context) = SwitchPreference(context).apply {
+        key = ClipboardAutoSend.PREFERENCE_KEY
+        setDefaultValue(false)
+        setTitle(R.string.auto_send_clipboard_after_copy_title)
+        setSummary(R.string.auto_send_clipboard_after_copy_summary)
+    }
 
     private fun moreSettingsPref(context: Context) = Preference(context).apply {
         isPersistent = false
