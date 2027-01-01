@@ -29,7 +29,7 @@ jobs:
           packages: platform-tools
 
       - name: Install Android 37 platform
-        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
+        run: sdkmanager --channel=3 "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
 
       - name: Build debug APK
         run: ./gradlew --no-daemon --stacktrace assembleDebug
